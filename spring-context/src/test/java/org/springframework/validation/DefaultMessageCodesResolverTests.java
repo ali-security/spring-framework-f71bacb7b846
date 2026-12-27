@@ -64,6 +64,52 @@ class DefaultMessageCodesResolverTests {
 				"errorCode");
 	}
 
+	@Test  // gh-37642
+	void shouldResolveIndexedFieldMessageCodeWithMaxNumberOfKeys() {
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", "a[0][1][2][3][4][5][6][7]", null);
+		assertThat(codes).containsExactly(
+				"errorCode.objectName.a[0][1][2][3][4][5][6][7]",
+				"errorCode.objectName.a[0][1][2][3][4][5][6]",
+				"errorCode.objectName.a[0][1][2][3][4][5]",
+				"errorCode.objectName.a[0][1][2][3][4]",
+				"errorCode.objectName.a[0][1][2][3]",
+				"errorCode.objectName.a[0][1][2]",
+				"errorCode.objectName.a[0][1]",
+				"errorCode.objectName.a[0]",
+				"errorCode.objectName.a",
+				"errorCode.a[0][1][2][3][4][5][6][7]",
+				"errorCode.a[0][1][2][3][4][5][6]",
+				"errorCode.a[0][1][2][3][4][5]",
+				"errorCode.a[0][1][2][3][4]",
+				"errorCode.a[0][1][2][3]",
+				"errorCode.a[0][1][2]",
+				"errorCode.a[0][1]",
+				"errorCode.a[0]",
+				"errorCode.a",
+				"errorCode");
+	}
+
+	@Test  // gh-37642
+	void resolveMessageCodesLimitsIndexedVariants() {
+		String field = "a" + repeat("[0]", 1000);
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", field, null);
+		assertThat(codes).containsExactly(
+				"errorCode.objectName." + field,
+				"errorCode." + field,
+				"errorCode");
+	}
+
+	@Test  // gh-37642
+	void resolveMessageCodesLimitsIndexedVariantsForNestedField() {
+		String field = "a.b" + repeat("[0]", 9);
+		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName", field, null);
+		assertThat(codes).containsExactly(
+				"errorCode.objectName." + field,
+				"errorCode." + field,
+				"errorCode.b" + repeat("[0]", 9),
+				"errorCode");
+	}
+
 	@Test
 	void shouldResolveMessageCodeWithPrefix() throws Exception {
 		resolver.setPrefix("prefix.");
@@ -136,6 +182,15 @@ class DefaultMessageCodesResolverTests {
 				DefaultMessageCodesResolver.Format.toDelimitedString("CUSTOM-" + errorCode, objectName, field));
 		String[] codes = resolver.resolveMessageCodes("errorCode", "objectName");
 		assertThat(codes).containsExactly("CUSTOM-errorCode.objectName", "CUSTOM-errorCode");
+	}
+
+
+	private static String repeat(String value, int count) {
+		StringBuilder sb = new StringBuilder(value.length() * count);
+		for (int i = 0; i < count; i++) {
+			sb.append(value);
+		}
+		return sb.toString();
 	}
 
 }
